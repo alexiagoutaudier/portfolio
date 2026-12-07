@@ -798,13 +798,8 @@
     showreelEl.play().catch(() => {});
   }
   // Les boucles des aperçus ne décodent la vidéo que lorsqu'elles sont visibles à l'écran
-  const visibilityWatcher = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      const v = e.target;
-      if (e.isIntersecting && v.closest('.project.open') && !slowConnection) { if (v.paused && v.getAttribute('src')) v.play().catch(() => {}); }
-      else if (!v.paused) v.pause();
-    });
-  }, { threshold: 0.15 }) : null;
+  // Les aperçus bouclent en continu : ils ne s'arrêtent plus quand on fait défiler la page
+  const visibilityWatcher = null;
   function watchLoops(page) {
     if (!visibilityWatcher) return;
     (page._loops || []).forEach(v => visibilityWatcher.observe(v));
