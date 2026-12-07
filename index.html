@@ -851,7 +851,11 @@
         if (name === 'BEAUTÉ TEST') return ['APERÇU ' + k + ' BEAUTÉ TEST.mp4', 'APERÇU ' + k + ' BEAUTY ON SCREEN.mp4', 'APERÇU ' + k + ' BEAUTY AND SCREEN.mp4'];
         return ['APERÇU ' + k + ' ' + (APERCU_NAMES[name] || name) + '.mp4'];
       };
-      const squareFiles = (k) => squareFilesBase(k).map(fileName);
+      const squareFiles = (k) => {
+        const out = [];
+        squareFilesBase(k).forEach(f => [fileName(f), f, f.replace(/[ÉÈÊ]/g, 'E')].forEach(g => { if (!out.includes(g)) out.push(g); }));
+        return out;
+      };
       const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
       const PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
       const SOUND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
@@ -992,6 +996,9 @@
             vbMute.innerHTML = v.muted ? MUTE : SOUND;
           });
         }
+        v.addEventListener('error', () => {
+          if (!v.dataset.alt) { v.dataset.alt = '1'; v.src = encodeURIComponent(file) + '#t=0.1'; }
+        });
         v.addEventListener('play', () => { media.classList.add('started', 'playing'); vbPlay.innerHTML = PAUSE; });
         v.addEventListener('pause', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
         v.addEventListener('ended', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
