@@ -663,12 +663,16 @@
   const showreel = document.getElementById('showreel');
   const defaultBg = bg.style.background;
 
+  // Noms de fichiers : sans accents, comme les MP4 du dossier
+  function fileName(s) {
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
   // Capsules vidéo : un fichier MP4 par projet, dans le même dossier que ce HTML, nommé comme dans le dossier
   const CAPSULE_FILES = {
     "BPI FRANCE x SCIENCE & VIE": "BPI x SCIENCE & VIE"
   };
-  function capsuleSrc(name, form) {
-    return encodeURIComponent((CAPSULE_FILES[name] || name).normalize(form || 'NFC')) + '.mp4';
+  function capsuleSrc(name) {
+    return encodeURIComponent(fileName(CAPSULE_FILES[name] || name)) + '.mp4';
   }
   const palettes = ["#0b1a2c, #3a6d9c", "#101010, #4a4a4a", "#1c1024, #6b3f8c", "#1a1a10, #8c7a3f", "#0a1f1a, #2f7a66", "#2a0f0f, #9c3f3f", "#0f1a2a, #3f6f9c", "#1f1a2a, #5a4a8c", "#1a2a1a, #5a8c4a", "#2a1a0f, #9c6a3f"];
   function fmtName(n) {
@@ -685,7 +689,6 @@
     a.innerHTML = '<span>' + fmtName(NAMES[i - 1]) + '</span><span>' + TYPES[i - 1] + '</span><span>' + YEARS[i - 1] + '</span>';
     a.dataset.bg = 'linear-gradient(135deg, ' + palettes[i - 1] + ')';
     a.dataset.video = capsuleSrc(NAMES[i - 1]);
-    a.dataset.name = NAMES[i - 1];
     a.addEventListener('click', e => {
       e.preventDefault();
       openProject(i - 1);
@@ -803,10 +806,7 @@
     capsule.loop = true;
     capsule.playsInline = true;
     capsule.src = capsuleSrc(name);
-    capsule.addEventListener('error', () => {
-      if (!capsule.dataset.nfd) { capsule.dataset.nfd = '1'; capsule.src = capsuleSrc(name, 'NFD'); }
-      else capsule.remove();
-    });
+    capsule.addEventListener('error', () => capsule.remove());
     capsule.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
     projectBgEl.appendChild(capsule);
     page.querySelector('.p-title').innerHTML = fmtName(name);
@@ -851,11 +851,7 @@
         if (name === 'BEAUTÉ TEST') return ['APERÇU ' + k + ' BEAUTÉ TEST.mp4', 'APERÇU ' + k + ' BEAUTY ON SCREEN.mp4', 'APERÇU ' + k + ' BEAUTY AND SCREEN.mp4'];
         return ['APERÇU ' + k + ' ' + (APERCU_NAMES[name] || name) + '.mp4'];
       };
-      const squareFiles = (k) => {
-        const out = [];
-        squareFilesBase(k).forEach(f => [f.normalize('NFC'), f.normalize('NFD')].forEach(g => { if (!out.includes(g)) out.push(g); }));
-        return out;
-      };
+      const squareFiles = (k) => squareFilesBase(k).map(fileName);
       const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
       const PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
       const SOUND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
@@ -969,7 +965,7 @@
         const item = document.createElement('div');
         item.className = 'grevin-item ' + cls;
         item.innerHTML = '<div class="grevin-media">' +
-          '<video playsinline preload="metadata" src="' + encodeURIComponent(file) + '#t=0.1"></video>' +
+          '<video playsinline preload="metadata" src="' + encodeURIComponent(fileName(file)) + '#t=0.1"></video>' +
           '<button class="play-btn" aria-label="Lecture">' + PLAY + '</button>' +
           '<div class="vbar">' +
             '<button class="vb-play" aria-label="Lecture / pause">' + PLAY + '</button>' +
@@ -996,9 +992,6 @@
             vbMute.innerHTML = v.muted ? MUTE : SOUND;
           });
         }
-        v.addEventListener('error', () => {
-          if (!v.dataset.nfd) { v.dataset.nfd = '1'; v.src = encodeURIComponent(file.normalize('NFD')) + '#t=0.1'; }
-        });
         v.addEventListener('play', () => { media.classList.add('started', 'playing'); vbPlay.innerHTML = PAUSE; });
         v.addEventListener('pause', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
         v.addEventListener('ended', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
@@ -1063,14 +1056,7 @@
         hoverVideo.play().catch(() => {});
       };
       hoverVideo.onerror = () => {
-        if (!hoverVideo.dataset.nfd) {
-          hoverVideo.dataset.nfd = '1';
-          hoverVideo.src = capsuleSrc(link.dataset.name, 'NFD');
-          hoverVideo.load();
-          hoverVideo.play().catch(() => {});
-        } else if (token === hoverToken) {
-          bg.style.background = link.dataset.bg;
-        }
+        if (token === hoverToken) bg.style.background = link.dataset.bg;
       };
       if (hoverVideo.src.endsWith(encodeURI(link.dataset.video)) || hoverVideo.src.endsWith(encodeURIComponent(link.dataset.video))) {
         if (hoverVideo.readyState >= 3) reveal(); else hoverVideo.addEventListener('canplay', reveal, { once: true });
