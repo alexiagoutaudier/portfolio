@@ -1108,6 +1108,10 @@
       });
     }
     watchLoops(page);
+    // Vidéo de fond de la page : lancement explicite à l'ouverture, pas seulement par autoplay
+    if (!slowConnection) {
+      page.querySelectorAll('.project-bg video').forEach(v => { v.loop = true; v.muted = true; v.play().catch(() => {}); });
+    }
     const restartLoops = () => (page._loops || []).forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
     (page._loops || []).forEach(v => { if (v.paused) v.play().catch(() => {}); });
     clearInterval(page._loopTimer);
