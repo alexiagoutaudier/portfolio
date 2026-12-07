@@ -582,7 +582,7 @@
 
 <div class="stage">
   <div class="bg" id="bg">
-    <video autoplay muted loop playsinline id="showreel">
+    <video muted loop playsinline disablepictureinpicture id="showreel" preload="metadata">
       <source src="SHOWREEL.mp4" type="video/mp4">
     </video>
     <video muted loop playsinline id="hover-video" style="display:none"></video>
@@ -723,6 +723,7 @@
     hv.style.display = 'none';
     bg.style.background = defaultBg;
   }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseProjectVideos(); });
   function showPage(id) {
     pauseProjectVideos();
     resetHoverBg();
@@ -785,12 +786,47 @@
   const projectPages = [];
   let currentPage = null;
 
+  // Connexion : si la personne est en mode économie ou en connexion lente, rien ne se lance tout seul
+  const conn = navigator.connection || {};
+  const slowConnection = !!conn.saveData || /(^|-)2g/.test(conn.effectiveType || '');
+  const showreelEl = document.getElementById('showreel');
+  if (slowConnection) {
+    showreelEl.removeAttribute('autoplay');
+    showreelEl.pause();
+  } else {
+    showreelEl.setAttribute('autoplay', '');
+    showreelEl.play().catch(() => {});
+  }
+  // Les boucles des aperçus ne décodent la vidéo que lorsqu'elles sont visibles à l'écran
+  const visibilityWatcher = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting && v.closest('.project.open') && !slowConnection) { if (v.paused && v.getAttribute('src')) v.play().catch(() => {}); }
+      else if (!v.paused) v.pause();
+    });
+  }, { threshold: 0.15 }) : null;
+  function watchLoops(page) {
+    if (!visibilityWatcher) return;
+    (page._loops || []).forEach(v => visibilityWatcher.observe(v));
+  }
+
   // Arrête toutes les vidéos des pages projet (son et boucle compris)
   function pauseProjectVideos() {
     document.querySelectorAll('.project video').forEach(v => { v.pause(); v.muted = true; });
+    document.querySelectorAll('.project video').forEach(v => v.setAttribute('disablepictureinpicture', ''));
+  }
+  // Libère la mémoire et la bande passante des vidéos de la page fermée
+  function unloadProjectVideos(page) {
+    if (!page) return;
+    page.querySelectorAll('video[data-src]').forEach(v => {
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+    });
   }
   function closeProject() {
     pauseProjectVideos();
+    if (currentPage) unloadProjectVideos(currentPage);
     if (currentPage) {
       currentPage.classList.remove('open');
       clearInterval(currentPage._loopTimer);
@@ -906,7 +942,7 @@
           // Promotelec, aperçu 1 : zoom progressif de 100 % à 108 % sur toute la boucle, puis recommence
           if (name === 'PROMOTELEC' && k === 1) {
             const progressiveZoom = () => {
-              if (lv.duration) lv.style.transform = 'scale(' + (1 + 0.08 * (lv.currentTime / lv.duration)) + ')';
+              if (page.classList.contains('open') && lv.duration) lv.style.transform = 'scale(' + (1 + 0.08 * (lv.currentTime / lv.duration)) + ')';
               requestAnimationFrame(progressiveZoom);
             };
             requestAnimationFrame(progressiveZoom);
@@ -1051,6 +1087,12 @@
         }
       });
     }
+    // Chargement différé : les sources ne sont chargées qu'à l'ouverture du projet
+    page.querySelectorAll('video[src]').forEach(v => {
+      v.dataset.src = v.getAttribute('src');
+      v.removeAttribute('src');
+      v.preload = 'none';
+    });
     stage.insertBefore(page, glassEl);
     projectPages.push(page);
   });
@@ -1060,6 +1102,12 @@
     resetHoverBg();
     if (currentPage) currentPage.classList.remove('open');
     const page = projectPages[idx];
+    if (!slowConnection) {
+      page.querySelectorAll('video[data-src]').forEach(v => {
+        if (!v.getAttribute('src')) { v.src = v.dataset.src; v.preload = 'auto'; v.load(); }
+      });
+    }
+    watchLoops(page);
     const restartLoops = () => (page._loops || []).forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
     (page._loops || []).forEach(v => { if (v.paused) v.play().catch(() => {}); });
     clearInterval(page._loopTimer);
@@ -1075,7 +1123,7 @@
 
   // Changement de fond au survol de la liste
   const hoverVideo = document.getElementById('hover-video');
-  hoverVideo.preload = 'auto';
+  hoverVideo.preload = 'none';
   hoverVideo.style.transition = 'opacity 0.35s ease';
   hoverVideo.style.willChange = 'opacity';
   let hoverToken = 0;
