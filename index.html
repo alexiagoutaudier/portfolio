@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alexia Goutaudier — Projets</title>
+<style>
+  :root {
+    --bg: #05070b;
+    --text: #f2f5f9;
+    --muted: rgba(242, 245, 249, 0.6);
+    --glass: rgba(20, 28, 40, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+    overflow: hidden;
+  }
+
+  .stage {
+    position: fixed;
+    inset: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+  }
+
+  /* Fond : vidéo ou dégradé de remplacement */
+  .bg {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    transition: background 0.6s ease;
+  }
+  /* Vidéo de fond (showreel.mp4), recadrée pour remplir l'écran */
+  .bg video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .glass-nav.wide { width: min(440px, 88%); }
+
+  /* Le panneau s'efface quand un projet s'ouvre */
+  .glass-nav { transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  .glass-nav.away { opacity: 0; filter: blur(6px); pointer-events: none; }
+
+  /* Page projet : titre au centre, sous-catégorie dessous, vidéo en fond */
+  .project {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+    overflow: hidden;
+    opacity: 0;
+    transform: scale(1.03);
+    filter: blur(6px);
+    pointer-events: none;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .project.open { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+  .project .hero {
+    background: linear-gradient(to bottom, transparent 0, transparent 50%, #000 100%);
+    position: relative;
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 20px;
+  }
+  .project .content {
+    background: #000;
+    width: 100%;
+    max-width: none;
+    margin: 0 auto;
+    padding: 140px 24px 80px;
+    text-align: left;
+  }
+  .project .content > h2,
+  .project .content > p { width: 75%; margin-left: auto; margin-right: auto; }
+  .project .content h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    margin: 24px auto 12px;
+  }
+  .project .content p {
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: 0.8;
+    margin-bottom: 16px;
+  }
+  .project .squares {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .project .content .squares-title {
+    width: 100%;
+    margin: 0 auto 56px;
+    font-size: 16px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .project .cta-long {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: fit-content;
+    padding: 12px 22px;
+    margin: 56px auto 0;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass);
+    color: var(--text);
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .project .cta-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .project .cta-text {
+    font-size: 11px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .project .cta-long:hover { background: #fff; color: #000; border-color: #fff; }
+  .project .to-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 48px auto 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    animation: to-top-bob 1.6s ease-in-out infinite;
+  }
+  .project .to-top:hover { background: #fff; color: #000; border-color: #fff; }
+  @keyframes to-top-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .project-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(135deg, #0b1a2c, #3a6d9c);
+  }
+  /* Bas de la page projet : fond noir, la vidéo de fond n'apparaît pas en dessous des infos */
+  .project-bg::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    background: linear-gradient(to bottom, transparent, #000 60%);
+    pointer-events: none;
+  }
+  .project-scroll {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow-y: auto;
+  }
+  .project .scroll-hint {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    z-index: 2;
+    color: var(--text);
+    opacity: 0.7;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.3s ease;
+    animation: scroll-bob 1.6s ease-in-out infinite;
+  }
+  .project .scroll-hint.hidden { opacity: 0; }
+  @keyframes scroll-bob {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 6px); }
+  }
+  .project .square {
+    position: relative;
+    overflow: hidden;
+    flex: 0 1 270px;
+    max-width: 270px;
+    aspect-ratio: 9 / 16;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+  }
+  .project .square video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .project .square .play-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .project .square .play-btn:hover { background: #fff; color: #000; }
+  .project .squares.rows2 { flex-wrap: wrap; justify-content: center; }
+  .project .squares.rows2 .square { flex: 0 1 560px; max-width: 560px; aspect-ratio: 16 / 9; }
+  @media (max-width: 640px) {
+    .project .squares.rows2 .square { width: 100%; max-width: none; flex: 0 0 auto; }
+  }
+  .project .square video { cursor: pointer; will-change: transform; backface-visibility: hidden; }
+  /* Grévin : trois formats, avec les mêmes commandes que Maïf */
+  .grevin-grid { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: end; gap: 40px 36px; margin: 40px auto 0; }
+  .grevin-item { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .grevin-3 { grid-column: 1 / -1; width: min(900px, 100%); }
+  .grevin-1 .grevin-media { width: 220px; aspect-ratio: 9 / 16; }
+  .grevin-2 .grevin-media { width: 460px; aspect-ratio: 16 / 9; }
+  .grevin-3 .grevin-media { width: 100%; aspect-ratio: 2.6 / 1; }
+  .grevin-media { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass); }
+  .grevin-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+  .grevin-media .play-btn { position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--glass-border); background: var(--glass); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+  .grevin-media .play-btn:hover { background: #fff; color: #000; }
+  .grevin-media.playing .play-btn { display: none; }
+  .grevin-media .vbar { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: none; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .grevin-media.started .vbar { display: flex; }
+  .grevin-media .vbar button { display: flex; align-items: center; justify-content: center; background: none; border: 0; color: #fff; cursor: pointer; padding: 2px; }
+  .grevin-media .vbar input[type=range] { flex: 1; accent-color: #fff; cursor: pointer; }
+  .grevin-caption { font-size: 11px; text-transform: uppercase; opacity: 0.7; text-align: center; }
+  @media (max-width: 640px) {
+    .grevin-grid { grid-template-columns: 1fr; }
+    .grevin-1 .grevin-media, .grevin-2 .grevin-media { width: 100%; max-width: 320px; }
+    .grevin-3 { width: 100%; }
+  }
+
+  .project .square .vbar {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .project .square.started .vbar { display: flex; }
+  @keyframes slow-zoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+  .project .square .vbar button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: 0;
+    color: #fff;
+    cursor: pointer;
+    padding: 2px;
+  }
+  .project .square .vbar input[type=range] { flex: 1; accent-color: #fff; cursor: pointer; }
+  /* Retire les boutons plein écran et fenêtre flottante des vidéos (Chrome et Safari) */
+  .project .square video::-webkit-media-controls-fullscreen-button,
+  .project .square video::-webkit-media-controls-picture-in-picture-button { display: none !important; }
+  .project .square.playing .play-btn { display: none; }
+  .project h1 {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(24px, 5vw, 40px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  .x-small {
+    text-transform: none;
+  }
+  /* Le x ne doit pas hériter du retrait et de l'espacement des colonnes */
+  .work-list li a .x-small {
+    padding-left: 0 !important;
+    margin: 0 !important;
+    word-spacing: normal;
+  }
+  .project .alt-name {
+    margin-top: 10px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(14px, 2vw, 18px);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .project .sub {
+    margin-top: 10px;
+    font-size: 12px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .project-top {
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .project-nav {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+  }
+  .project .back,
+  .project .contact-icon {
+    color: var(--text);
+    text-decoration: none;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+  }
+  .project .back { font-size: 10px; text-transform: uppercase; }
+  .project .contact-icon { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; text-transform: uppercase; }
+  .project .back:hover, .project .contact-icon:hover { opacity: 1; }
+  .project .year {
+    font-size: 10px;
+    opacity: 0.6;
+  }
+
+  /* Voile transparent : aucune interaction avec le lecteur */
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Panneau de verre central */
+  .glass-nav {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, 88%);
+    padding: 14px 18px;
+    border-radius: 20px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    z-index: 5;
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .logo {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    color: var(--text);
+    text-transform: uppercase;
+  }
+  .logo .prenom { font-weight: 600; font-style: normal; }
+  .logo .nom { font-weight: 600; font-style: italic; letter-spacing: -0.05em; }
+
+  .role {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 500;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.7;
+  }
+
+  nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+
+  nav a {
+    font-size: 9px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: var(--text);
+    text-decoration: none;
+    opacity: 0.45;
+    transition: opacity 0.2s ease, color 0.2s ease;
+  }
+  nav a:hover, nav a.active { opacity: 1; color: #fff; font-weight: 700; }
+
+  /* Grain léger, effet vieillot */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0.12;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 0.6s steps(4) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-3%, 2%); }
+    50% { transform: translate(2%, -3%); }
+    75% { transform: translate(-2%, -1%); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Pages */
+  /* Transition : la page se déroule, puis les lignes apparaissent une à une */
+  .page {
+    display: block;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(6px);
+    transition: max-height 0.25s ease-out, opacity 0.25s ease-out, transform 0.25s ease-out, filter 0.25s ease-out, margin-top 0.25s ease-out;
+  }
+  .page.active {
+    max-height: 600px; opacity: 1; transform: none; filter: none;
+    transition: max-height 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease,
+                transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s ease, margin-top 0.85s ease;
+  }
+  /* Sortie : la page remonte et se floute avant que la suivante n'arrive */
+  .page.leaving { max-height: 600px; opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  #work { margin-top: 0; }
+  #work.active { margin-top: 20px; }
+
+  /* Page Projets : liste au centre, fond qui change au survol */
+  .work-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .work-list li a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text);
+    text-decoration: none;
+    padding: 4px 0;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .work-list li a span.year {
+    font-size: 9px;
+    font-weight: 400;
+  }
+  .work-list:hover li a { opacity: 0.35; }
+  .work-list li a:hover { opacity: 1; transform: translateX(4px); }
+
+  .muted { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+  @media (max-width: 1024px) and (min-width: 641px) {
+    .glass-nav { width: 80%; }
+    .logo { font-size: 24px; }
+    .work-list li a { font-size: 12px; }
+  }
+
+  @media (max-width: 640px) {
+    .project .content { padding-top: 90px; }
+    .project .content > h2, .project .content > p { width: 100%; }
+    .project .squares { flex-wrap: wrap; width: 100%; gap: 16px; }
+    .project .square { width: calc(50% - 8px); max-width: none; flex: 0 0 auto; }
+    .glass-nav { width: 92%; padding: 14px 16px; }
+    .logo { font-size: 26px; }
+    .role { font-size: 16px; }
+    nav a { font-size: 9px; }
+    .work-list li a { font-size: 10px; }
+    .table-head { font-size: 7px; }
+    .top { flex-wrap: wrap; }
+    .table-head, .work-list li a { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .table-head span:nth-child(3),
+    .work-list li a span:nth-child(3) { display: none; }
+    .work-list li a { font-size: 15px; }
+  }
+
+  .table-head, .work-list li a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 56px;
+    gap: 14px;
+    align-items: baseline;
+  }
+  .table-head {
+    font-size: 8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+  }
+  .work-list li a { text-align: left; }
+  .work-list li a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;  padding-left: 4px; }
+  .work-list li a span:first-child { word-spacing: -0.3em; }
+  /* Hiérarchie : nom en gras, type en régulier, année en régulier italique */
+  .work-list li a span:nth-child(2) { font-weight: 400; }
+  .work-list li a span:nth-child(1),
+  .work-list li a span:nth-child(2),
+  .work-list li a span:nth-child(3) { padding-left: 9px; }
+  .table-head span { padding-left: 0; }
+
+  .work-list li a span:nth-child(3) { font-weight: 400; font-style: italic; }
+  /* Survol ou clic : carré blanc, texte noir, comme l'onglet actif du menu */
+  .work-list li a { padding: 2px 0; }
+  .work-list li { opacity: 0; transform: translateY(4px); transition: opacity 0.25s ease-out, transform 0.25s ease-out; }
+  #work.settling .work-list { pointer-events: none; }
+  #work.active .work-list li { opacity: 1; transform: none; transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+  #work.active .work-list li:nth-child(1) { transition-delay: 0s; }
+  #work.active .work-list li:nth-child(2) { transition-delay: 0.03s; }
+  #work.active .work-list li:nth-child(3) { transition-delay: 0.06s; }
+  #work.active .work-list li:nth-child(4) { transition-delay: 0.09s; }
+  #work.active .work-list li:nth-child(5) { transition-delay: 0.12s; }
+  #work.active .work-list li:nth-child(6) { transition-delay: 0.15s; }
+  #work.active .work-list li:nth-child(7) { transition-delay: 0.18s; }
+  #work.active .work-list li:nth-child(8) { transition-delay: 0.21s; }
+  #work.active .work-list li:nth-child(9) { transition-delay: 0.24s; }
+  #work.active .work-list li:nth-child(10) { transition-delay: 0.27s; }
+  .work-list li a:hover,
+  .work-list li a.is-active {
+    background: #fff;
+    color: #000;
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="bg" id="bg">
+    <video autoplay muted loop playsinline id="showreel">
+      <source src="SHOWREEL.mp4" type="video/mp4">
+    </video>
+    <video muted loop playsinline id="hover-video" style="display:none"></video>
+  </div>
+
+  <section class="project" id="project-1">
+    <div class="project-bg"></div>
+    <div class="scroll-hint p-hint" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="project-scroll p-scroll">
+    <div class="project-top">
+    <div class="project-nav">
+      <a href="#" class="back p-back">← Projets</a>
+      <a href="https://mail.google.com/mail/?view=cm&to=alexiagoutaudier@gmail.com" target="_blank" rel="noopener" class="contact-icon" aria-label="Contact">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <path d="M3 7l9 6 9-6"/>
+        </svg>
+        <span>Contact</span>
+      </a>
+    </div>
+    <p class="year p-year"></p>
+    </div>
+    <div class="hero">
+      <h1 class="p-title"></h1>
+      <p class="alt-name p-alt"></p>
+      <p class="sub p-sub"></p>
+    </div>
+    <div class="content">
+      <h2 class="squares-title">Projet</h2>
+      <div class="squares">
+        <div class="square"></div>
+        <div class="square"></div>
+        <div class="square"></div>
+        <div class="square"></div>
+      </div>
+      <a href="#" class="cta-long" target="_blank" rel="noopener">
+        <span class="cta-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+        <span class="cta-text">Voir la version longue</span>
+      </a>
+      <a href="#" class="to-top" aria-label="Remonter en haut de la page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
+      </a>
+    </div>
+    </div>
+  </section>
+
+  <div class="glass-nav wide">
+    <div class="top">
+      <a href="#home" data-page="home" class="logo"><span class="prenom">ALEXIA</span> <span class="nom">GOUTAUDIER</span></a>
+      <span class="role">Vidéaste</span>
+    </div>
+
+    <nav>
+      <a href="#home" data-page="home" class="active">Accueil</a>
+      <a href="#work" data-page="work">Projets</a>
+      <a href="https://mail.google.com/mail/?view=cm&to=alexiagoutaudier@gmail.com" target="_blank" rel="noopener">Contact</a>
+    </nav>
+
+    <section class="page" id="home"></section>
+
+    <section class="page" id="work">
+      <div class="table-head">
+        <span>Nom</span>
+        <span>Type</span>
+        <span>Année</span>
+      </div>
+      <ul class="work-list" id="work-list"></ul>
+    </section>
+  </div>
+</div>
+
+<script>
+  const bg = document.getElementById('bg');
+  const showreel = document.getElementById('showreel');
+  const defaultBg = bg.style.background;
+
+  // Capsules vidéo : un fichier MP4 par projet, dans le même dossier que ce HTML, nommé comme dans le dossier
+  const CAPSULE_FILES = {
+    "BPI FRANCE x SCIENCE & VIE": "BPI x SCIENCE & VIE"
+  };
+  function capsuleSrc(name) {
+    return encodeURIComponent(CAPSULE_FILES[name] || name) + '.mp4';
+  }
+  const palettes = ["#0b1a2c, #3a6d9c", "#101010, #4a4a4a", "#1c1024, #6b3f8c", "#1a1a10, #8c7a3f", "#0a1f1a, #2f7a66", "#2a0f0f, #9c3f3f", "#0f1a2a, #3f6f9c", "#1f1a2a, #5a4a8c", "#1a2a1a, #5a8c4a", "#2a1a0f, #9c6a3f"];
+  function fmtName(n) {
+    return n.replace(' x ', ' <span class="x-small">x</span> ');
+  }
+  const NAMES = ["BEAUTÉ TEST", "BPI FRANCE x SCIENCE & VIE", "DOPE", "EQUANS", "GRÉVIN", "MAIF", "MELTY", "OTTOBOCK", "PERSONA ONE", "PROMOTELEC"];
+  const TYPES = ["contenu promotionnel", "documentaire", "clip", "film institutionnel", "campagne de communication", "communication interne", "divertissement", "documentaire de marque", "réseaux sociaux", "reportage"];
+  const YEARS = ["2026", "2026", "2023", "2026", "2026", "2026", "2026", "2026", "2026", "2026"];
+  const workList = document.getElementById('work-list');
+  for (let i = 1; i <= 10; i++) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.innerHTML = '<span>' + fmtName(NAMES[i - 1]) + '</span><span>' + TYPES[i - 1] + '</span><span>' + YEARS[i - 1] + '</span>';
+    a.dataset.bg = 'linear-gradient(135deg, ' + palettes[i - 1] + ')';
+    a.dataset.video = capsuleSrc(NAMES[i - 1]);
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      openProject(i - 1);
+    });
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelectorAll('#work-list a').forEach(x => x.classList.remove('is-active'));
+      a.classList.add('is-active');
+    });
+    li.appendChild(a);
+    workList.appendChild(li);
+  }
+
+  // Navigation entre Accueil et Projets, dans la même page
+  const pages = document.querySelectorAll('.page');
+  const navLinks = document.querySelectorAll('nav a[data-page]');
+  function activate(target) {
+    pages.forEach(p => p.classList.toggle('active', p === target));
+    if (target.id === 'work') {
+      // La liste ne réagit pas au survol pendant l'animation d'ouverture
+      target.classList.add('settling');
+      clearTimeout(target._settleTimer);
+      target._settleTimer = setTimeout(() => target.classList.remove('settling'), 1000);
+    }
+    document.querySelector('.glass-nav').classList.toggle('wide', target.id === 'work');
+  }
+  // Remet le fond d'accueil (showreel) en place, quoi qu'il se soit passé au survol
+  function resetHoverBg() {
+    document.getElementById('showreel').style.display = '';
+    const hv = document.getElementById('hover-video');
+    hv.pause();
+    hv.style.display = 'none';
+    bg.style.background = defaultBg;
+  }
+  function showPage(id) {
+    resetHoverBg();
+    const target = document.getElementById(id) || document.getElementById('home');
+    navLinks.forEach(a => a.classList.toggle('active', a.dataset.page === target.id));
+    const current = document.querySelector('.page.active');
+    if (current && current !== target) {
+      // Part de la hauteur réelle de la page : le rectangle et les textes se referment ensemble
+      const h = current.scrollHeight;
+      current.style.transition = 'none';
+      current.style.maxHeight = h + 'px';
+      void current.offsetHeight;
+      current.style.transition = '';
+      current.classList.remove('active');
+      current.style.maxHeight = '';
+    }
+    activate(target);
+  }
+  navLinks.forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    showPage(a.dataset.page);
+  }));
+  showPage('home');
+
+  // Anciens noms, affichés sous le nouveau
+  const OLD_NAMES = {
+    "BPI FRANCE x SCIENCE & VIE": "DEEPTECH",
+    "MELTY": "BATTRE UN MENTALISTE",
+    "BEAUTÉ TEST": "BEAUTY ON SCREEN",
+    "GRÉVIN": "BIG YOUTH",
+    "MAIF": "DATA & IA",
+    "EQUANS": "SEMELOG"
+  };
+
+  // Liens « Voir la version longue » : nouvel onglet, départ à 0 seconde
+  const LONG_VERSIONS = {
+    "MELTY": "https://youtu.be/_IJPJA6CVsA",
+    "BEAUTÉ TEST": "https://youtu.be/HwE5tN9tOd8?si=xHWf1yjCl4606FQa",
+    "BPI FRANCE x SCIENCE & VIE": "https://youtu.be/5i9MxogNeGs",
+    "DOPE": "https://youtu.be/pSTKU6Mmxc4",
+    "OTTOBOCK": "https://youtu.be/-01cyzbHezc",
+    "PROMOTELEC": "https://youtu.be/tchhGZT8EZA"
+  };
+  // Equans a deux boutons
+  const CTAS = {
+    "EQUANS": [
+      { label: "Voir la version longue SEMELOG", url: "https://youtu.be/AsSrGP5eVDE" },
+      { label: "Voir la version longue SEMELOG INAUGURATION", url: "https://youtu.be/PX6_LA3NUE4" }
+    ]
+  };
+  function withStart(url) {
+    if (!url) return '#';
+    return /[?&]t=/.test(url) ? url : url + (url.includes('?') ? '&' : '?') + 't=0';
+  }
+
+  // Pages projet : une copie du modèle pour chaque projet, avec son titre, son ancien nom, son type et son année
+  const stage = document.querySelector('.stage');
+  const glassEl = document.querySelector('.glass-nav');
+  const template = document.getElementById('project-1');
+  const projectPages = [];
+  let currentPage = null;
+
+  function closeProject() {
+    if (currentPage) {
+      currentPage.classList.remove('open');
+      clearInterval(currentPage._loopTimer);
+    }
+    currentPage = null;
+    glassEl.classList.remove('away');
+    document.querySelectorAll('#work-list a').forEach(x => x.classList.remove('is-active'));
+  }
+
+  NAMES.forEach((name, idx) => {
+    const page = template.cloneNode(true);
+    page.id = 'project-' + (idx + 1);
+    const oldName = OLD_NAMES[name];
+    const projectBgEl = page.querySelector('.project-bg');
+    projectBgEl.style.background = 'linear-gradient(135deg, ' + palettes[idx] + ')';
+    const capsule = document.createElement('video');
+    capsule.autoplay = true;
+    capsule.muted = true;
+    capsule.loop = true;
+    capsule.playsInline = true;
+    capsule.src = capsuleSrc(name);
+    capsule.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+    capsule.onerror = () => capsule.remove();
+    projectBgEl.appendChild(capsule);
+    page.querySelector('.p-title').innerHTML = fmtName(name);
+    if (name !== 'MAIF' && name !== 'PERSONA ONE' && name !== 'GRÉVIN') {
+      page.querySelector('.squares-title').textContent = 'Aperçu du projet';
+      page.querySelector('.squares').classList.add('rows2');
+    }
+    page.querySelector('.p-alt').textContent = oldName ? '« ' + oldName + ' »' : '';
+    page.querySelector('.p-sub').textContent = TYPES[idx];
+    page.querySelector('.p-year').textContent = YEARS[idx];
+    const scroller = page.querySelector('.p-scroll');
+    const hint = page.querySelector('.p-hint');
+    scroller.addEventListener('scroll', () => {
+      hint.classList.toggle('hidden', scroller.scrollTop > 10);
+    });
+    page.querySelector('.to-top').addEventListener('click', e => {
+      e.preventDefault();
+      scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    page.querySelector('.p-back').addEventListener('click', e => {
+      e.preventDefault();
+      closeProject();
+    });
+    // MAIF : les quatre capsules, de gauche à droite, première image figée et bouton lecture
+    // Vidéo de chaque cadre : « NOM 1.mp4 » à « NOM 4.mp4 » (Maif : fichiers EP1 à EP4)
+    if (true) {
+      // Aperçus : « Aperçu 1 NOM.mp4 » à « Aperçu 4 NOM.mp4 » ; Maif a ses propres fichiers, Grévin et Persona One n'en ont pas
+      // Nom des fichiers dans le dossier, quand il diffère du nom du projet sur le site
+      const APERCU_NAMES = {
+        "MELTY": "BATTRE UN MENTALISTE",
+        "BEAUTÉ TEST": "BEAUTY ON SCREEN",
+        "BPI FRANCE x SCIENCE & VIE": "BPI x SCIENCE & VIE",
+        "EQUANS": "SEMELOG"
+      };
+      const squareFiles = (k) => {
+        if (name === 'MAIF') return ['MAIF_DATA_IA_EP' + k + '.mp4'];
+        if (name === 'PERSONA ONE') return [['PERSONA ONE CLAUDE.mp4'], ['PERSONA ONE MARINA.mp4'], ['PERSONA ONE JEREMY.mp4']][k - 1] || [];
+        if (name === 'GRÉVIN') return [];
+        if (name === 'PROMOTELEC') return ['APERÇU ' + ({ 1: 1, 2: 2, 3: 4, 4: 3 })[k] + ' PROMOTELEC.mp4'];
+        if (name === 'MELTY') return ['APERÇU ' + ({ 1: 1, 2: 2, 3: 4, 4: 3 })[k] + ' BATTRE UN MENTALISTE.mp4'];
+        if (name === 'EQUANS') return ['APERÇU ' + ({ 1: 1, 2: 2, 3: 4, 4: 3 })[k] + ' SEMELOG.mp4'];
+        if (name === 'BEAUTÉ TEST') return ['APERÇU ' + k + ' BEAUTÉ TEST.mp4', 'APERÇU ' + k + ' BEAUTY ON SCREEN.mp4', 'APERÇU ' + k + ' BEAUTY AND SCREEN.mp4'];
+        return ['APERÇU ' + k + ' ' + (APERCU_NAMES[name] || name) + '.mp4'];
+      };
+      const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      const PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+      const SOUND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
+      const MUTE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+      page.querySelectorAll('.square').forEach((sq, k) => {
+        const files = squareFiles(k + 1);
+        if (name === 'PERSONA ONE' && files.length === 0) { sq.style.display = 'none'; return; }
+        if (!files.length) return;
+        let tryIdx = 0;
+        // Aperçus des autres projets : boucle automatique, sans bouton ni barre
+        if (name !== 'MAIF' && name !== 'PERSONA ONE') {
+          sq.innerHTML = '<video muted playsinline preload="auto" src="' + encodeURIComponent(files[0]) + '"></video>';
+          const lv = sq.querySelector('video');
+          lv.style.pointerEvents = 'none';
+          // BPI : zoom pour retirer les bordures noires de la vidéo
+          if (name === 'BPI FRANCE x SCIENCE & VIE') lv.style.transform = 'scale(1.25)';
+          // Equans : zoom pour retirer les bandes noires en haut et en bas
+          if (name === 'EQUANS') lv.style.transform = 'scale(1.5)';
+          // Ottobock : zoom pour retirer les bandes noires en haut et en bas
+          if (name === 'OTTOBOCK') lv.style.transform = 'scale(1.3)';
+          // Promotelec, aperçu 1 : zoom progressif de 100 % à 108 % sur toute la boucle, puis recommence
+          if (name === 'PROMOTELEC' && k === 1) {
+            const progressiveZoom = () => {
+              if (lv.duration) lv.style.transform = 'scale(' + (1 + 0.08 * (lv.currentTime / lv.duration)) + ')';
+              requestAnimationFrame(progressiveZoom);
+            };
+            requestAnimationFrame(progressiveZoom);
+          }
+          // Toutes les boucles de la page repartent ensemble, au même moment
+          (page._loops = page._loops || []).push(lv);
+          lv.addEventListener('error', () => {
+            if (tryIdx < files.length - 1) {
+              tryIdx++;
+              lv.src = encodeURIComponent(files[tryIdx]);
+              return;
+            }
+            const msg = document.createElement('div');
+            msg.textContent = 'Vidéo non lisible : ' + files[tryIdx];
+            msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;padding:12px;opacity:0.7;z-index:3';
+            sq.appendChild(msg);
+          });
+          return;
+        }
+        sq.innerHTML = '<video playsinline preload="metadata" src="' + encodeURIComponent(files[0]) + '#t=0.1"></video>' +
+          '<button class="play-btn" aria-label="Lecture">' + PLAY.replace('16', '18').replace('16', '18') + '</button>' +
+          '<div class="vbar">' +
+            '<button class="vb-play" aria-label="Lecture / pause">' + PLAY + '</button>' +
+            '<input type="range" class="vb-seek" min="0" max="100" step="0.1" value="0" aria-label="Position dans la vidéo">' +
+            '<button class="vb-mute" aria-label="Son">' + SOUND + '</button>' +
+          '</div>';
+        const v = sq.querySelector('video');
+        const playBtn = sq.querySelector('.play-btn');
+        const vbPlay = sq.querySelector('.vb-play');
+        const seek = sq.querySelector('.vb-seek');
+        const vbMute = sq.querySelector('.vb-mute');
+        const toggle = () => { if (v.paused) { v.play(); } else { v.pause(); } };
+        playBtn.addEventListener('click', () => v.play());
+        vbPlay.addEventListener('click', toggle);
+        v.addEventListener('click', toggle);
+        seek.addEventListener('input', () => {
+          if (v.duration) v.currentTime = seek.value / 100 * v.duration;
+        });
+        v.addEventListener('timeupdate', () => {
+          if (v.duration) seek.value = v.currentTime / v.duration * 100;
+        });
+        vbMute.addEventListener('click', () => {
+          v.muted = !v.muted;
+          vbMute.innerHTML = v.muted ? MUTE : SOUND;
+        });
+        v.addEventListener('play', () => {
+          sq.classList.add('started', 'playing');
+          vbPlay.innerHTML = PAUSE;
+        });
+        v.addEventListener('pause', () => {
+          sq.classList.remove('playing');
+          vbPlay.innerHTML = PLAY;
+        });
+        v.addEventListener('ended', () => {
+          sq.classList.remove('playing');
+          vbPlay.innerHTML = PLAY;
+        });
+        v.addEventListener('error', () => {
+          if (tryIdx < files.length - 1) {
+            tryIdx++;
+            v.src = encodeURIComponent(files[tryIdx]) + '#t=0.1';
+            return;
+          }
+          const msg = document.createElement('div');
+          msg.textContent = 'Vidéo non lisible : ' + files[tryIdx];
+          msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;padding:12px;opacity:0.7;z-index:3';
+          sq.appendChild(msg);
+          playBtn.style.display = 'none';
+        });
+      });
+    }
+    // Grévin : trois formats, avec les mêmes commandes que Maïf (pas de son pour la devanture)
+    if (name === 'GRÉVIN') {
+      page.querySelector('.squares').remove();
+      const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      const PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+      const SOUND = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';
+      const MUTE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+      const items = [
+        ['grevin-1', 'GRÉVIN FORMAT RÉSEAUX SOCIAUX.mp4', 'Format réseaux sociaux', true],
+        ['grevin-2', 'GRÉVIN FORMAT ARPP.mp4', 'Format ARPP', true],
+        ['grevin-3', 'GRÉVIN FORMAT DEVANTURE DU MUSÉE.mp4', 'Format devanture du musée', false]
+      ];
+      const grid = document.createElement('div');
+      grid.className = 'grevin-grid';
+      items.forEach(([cls, file, caption, hasSound]) => {
+        const item = document.createElement('div');
+        item.className = 'grevin-item ' + cls;
+        item.innerHTML = '<div class="grevin-media">' +
+          '<video playsinline preload="metadata" src="' + encodeURIComponent(file) + '#t=0.1"></video>' +
+          '<button class="play-btn" aria-label="Lecture">' + PLAY + '</button>' +
+          '<div class="vbar">' +
+            '<button class="vb-play" aria-label="Lecture / pause">' + PLAY + '</button>' +
+            '<input type="range" class="vb-seek" min="0" max="100" step="0.1" value="0" aria-label="Position dans la vidéo">' +
+            (hasSound ? '<button class="vb-mute" aria-label="Son">' + SOUND + '</button>' : '') +
+          '</div></div>' +
+          '<p class="grevin-caption">' + caption + '</p>';
+        grid.appendChild(item);
+        const media = item.querySelector('.grevin-media');
+        const v = item.querySelector('video');
+        const playBtn = item.querySelector('.play-btn');
+        const vbPlay = item.querySelector('.vb-play');
+        const seek = item.querySelector('.vb-seek');
+        const vbMute = item.querySelector('.vb-mute');
+        const toggle = () => { if (v.paused) { v.play(); } else { v.pause(); } };
+        playBtn.addEventListener('click', () => v.play());
+        vbPlay.addEventListener('click', toggle);
+        v.addEventListener('click', toggle);
+        seek.addEventListener('input', () => { if (v.duration) v.currentTime = seek.value / 100 * v.duration; });
+        v.addEventListener('timeupdate', () => { if (v.duration) seek.value = v.currentTime / v.duration * 100; });
+        if (vbMute) {
+          vbMute.addEventListener('click', () => {
+            v.muted = !v.muted;
+            vbMute.innerHTML = v.muted ? MUTE : SOUND;
+          });
+        }
+        v.addEventListener('play', () => { media.classList.add('started', 'playing'); vbPlay.innerHTML = PAUSE; });
+        v.addEventListener('pause', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
+        v.addEventListener('ended', () => { media.classList.remove('playing'); vbPlay.innerHTML = PLAY; });
+      });
+      page.querySelector('.squares-title').textContent = 'Projet';
+      page.querySelector('.squares-title').after(grid);
+    }
+    // Boutons : pas sur Maif, Persona One ni Grévin
+    const ctaEl = page.querySelector('.cta-long');
+    if (name === 'MAIF' || name === 'PERSONA ONE' || name === 'GRÉVIN') {
+      ctaEl.remove();
+    } else {
+      const list = CTAS[name] || [{ label: 'Voir la version longue', url: LONG_VERSIONS[name] }];
+      let anchor = ctaEl;
+      list.forEach((c, k) => {
+        const el = k === 0 ? ctaEl : ctaEl.cloneNode(true);
+        el.href = withStart(c.url);
+        el.querySelector('.cta-text').textContent = c.label;
+        if (k > 0) {
+          el.style.marginTop = '16px';
+          anchor.after(el);
+          anchor = el;
+        }
+      });
+    }
+    stage.insertBefore(page, glassEl);
+    projectPages.push(page);
+  });
+  template.remove();
+
+  function openProject(idx) {
+    resetHoverBg();
+    if (currentPage) currentPage.classList.remove('open');
+    const page = projectPages[idx];
+    const restartLoops = () => (page._loops || []).forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+    (page._loops || []).forEach(v => { if (v.paused) v.play().catch(() => {}); });
+    clearInterval(page._loopTimer);
+    restartLoops();
+    const longest = Math.max(0, ...(page._loops || []).map(v => v.duration || 0));
+    if (longest > 0) page._loopTimer = setInterval(restartLoops, longest * 1000);
+    page.querySelector('.p-scroll').scrollTop = 0;
+    page.querySelector('.p-hint').classList.remove('hidden');
+    page.classList.add('open');
+    currentPage = page;
+    glassEl.classList.add('away');
+  }
+
+  // Changement de fond au survol de la liste
+  const hoverVideo = document.getElementById('hover-video');
+  hoverVideo.preload = 'auto';
+  hoverVideo.style.transition = 'opacity 0.35s ease';
+  hoverVideo.style.willChange = 'opacity';
+  let hoverToken = 0;
+  document.querySelectorAll('#work-list a').forEach(link => {
+    link.addEventListener('mouseenter', () => {
+      const token = ++hoverToken;
+      const reveal = () => {
+        if (token !== hoverToken) return;
+        showreel.style.display = 'none';
+        hoverVideo.style.display = '';
+        requestAnimationFrame(() => { hoverVideo.style.opacity = '1'; });
+        hoverVideo.play().catch(() => {});
+      };
+      hoverVideo.onerror = () => {
+        if (token === hoverToken) bg.style.background = link.dataset.bg;
+      };
+      if (hoverVideo.src.endsWith(encodeURI(link.dataset.video)) || hoverVideo.src.endsWith(encodeURIComponent(link.dataset.video))) {
+        if (hoverVideo.readyState >= 3) reveal(); else hoverVideo.addEventListener('canplay', reveal, { once: true });
+      } else {
+        hoverVideo.style.opacity = '0';
+        hoverVideo.addEventListener('canplay', reveal, { once: true });
+        hoverVideo.src = link.dataset.video;
+        hoverVideo.load();
+      }
+    });
+    link.addEventListener('mouseleave', () => {
+      hoverToken++;
+      hoverVideo.pause();
+      hoverVideo.style.opacity = '0';
+      const leaveToken = hoverToken;
+      setTimeout(() => { if (leaveToken === hoverToken) hoverVideo.style.display = 'none'; }, 350);
+      showreel.style.display = '';
+      bg.style.background = defaultBg;
+    });
+  });
+</script>
+
+</body>
+</html>
