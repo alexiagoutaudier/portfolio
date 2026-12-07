@@ -851,9 +851,30 @@
         if (name === 'BEAUTÉ TEST') return ['APERÇU ' + k + ' BEAUTÉ TEST.mp4', 'APERÇU ' + k + ' BEAUTY ON SCREEN.mp4', 'APERÇU ' + k + ' BEAUTY AND SCREEN.mp4'];
         return ['APERÇU ' + k + ' ' + (APERCU_NAMES[name] || name) + '.mp4'];
       };
-      const squareFiles = (k) => {
+      // Noms exacts des aperçus sur GitHub (APERÇU avec Ç), avec les variantes d'encodage possibles
+      const APERCU_EXACT = {
+        'BEAUTÉ TEST': 'APERÇU {k} BEAUTY AND SCREEN',
+        'MELTY': 'APERÇU {k} BATTRE UN MENTALISTE',
+        'DOPE': 'APERÇU {k} DOPE',
+        'BPI FRANCE x SCIENCE & VIE': 'APERÇU {k} BPI x SCIENCE & VIE',
+        'OTTOBOCK': 'APERÇU {k} OTTOBOCK',
+        'PROMOTELEC': 'APERÇU {k} PROMOTELEC',
+        'EQUANS': 'APERÇU {k} SEMELOG'
+      };
+      // Pour ces projets, les positions 3 et 4 sont inversées
+      const SWAP_34 = { 'MELTY': true, 'PROMOTELEC': true, 'EQUANS': true };
+      const variants = (base) => {
         const out = [];
-        squareFilesBase(k).forEach(f => [fileName(f), f, f.replace(/[ÉÈÊ]/g, 'E')].forEach(g => { if (!out.includes(g)) out.push(g); }));
+        [base.normalize('NFC'), base.normalize('NFD'), fileName(base)].forEach(g => { if (!out.includes(g)) out.push(g); });
+        return out;
+      };
+      const squareFiles = (k) => {
+        if (APERCU_EXACT[name]) {
+          const pos = SWAP_34[name] ? ({ 1: 1, 2: 2, 3: 4, 4: 3 })[k] : k;
+          return variants(APERCU_EXACT[name].replace('{k}', pos) + '.mp4');
+        }
+        const out = [];
+        squareFilesBase(k).forEach(f => variants(f).forEach(g => { if (!out.includes(g)) out.push(g); }));
         return out;
       };
       const PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
