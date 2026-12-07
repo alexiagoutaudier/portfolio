@@ -724,6 +724,7 @@
     bg.style.background = defaultBg;
   }
   function showPage(id) {
+    pauseProjectVideos();
     resetHoverBg();
     const target = document.getElementById(id) || document.getElementById('home');
     navLinks.forEach(a => a.classList.toggle('active', a.dataset.page === target.id));
@@ -784,7 +785,12 @@
   const projectPages = [];
   let currentPage = null;
 
+  // Arrête toutes les vidéos des pages projet (son et boucle compris)
+  function pauseProjectVideos() {
+    document.querySelectorAll('.project video').forEach(v => { v.pause(); v.muted = true; });
+  }
   function closeProject() {
+    pauseProjectVideos();
     if (currentPage) {
       currentPage.classList.remove('open');
       clearInterval(currentPage._loopTimer);
